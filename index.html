@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Audio Visualizer</title>
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
+
+
+</head>
+
+<body>
+    <div>
+        <h1>Audio Visualizer</h1>
+        <h2>By tutkuw for hc advent :D</h2>
+    </div>
+
+    <div class="terminal-box">
+        <div class="controls">
+            <input type="file" id="file" accept="audio/*">
+
+            <audio id="audio" controls></audio>
+        </div>
+        <canvas id="canvas" width="800" height="300"></canvas>
+
+    </div>
+
+
+    <style>
+        h1,
+        h2 {
+            color: #058105;
+            text-align: center;
+            margin: 10% 0;
+        }
+
+        h1 {
+            font-size: 3.2rem;
+            letter-spacing: 2px;
+        }
+
+        h2 {
+            font-size: 1.4rem;
+        }
+
+
+        body {
+            font-family: 'VT323', monospace;
+            flex-direction: column;
+            background-color: #070B07;
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: -40px;
+            background-image:
+                linear-gradient(to right, rgba(5, 129, 5, 0.08) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(5, 129, 5, 0.08) 1px, transparent 1px);
+            background-size: 40px 40px;
+
+            z-index: -2;
+            pointer-events: none;
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center,
+                    rgba(5, 129, 5, 0.14) 0%,
+                    rgba(5, 10, 5, 0.65) 65%,
+                    #030503 100%);
+            animation: calmBreath 10s ease-in-out infinite alternate;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        @keyframes gridDrift {
+            0% {
+                transform: translate(0, 0);
+            }
+
+            100% {
+                transform: translate(40px, 40px);
+            }
+        }
+
+
+        .terminal-box {
+            margin: auto;
+            border: 1px solid #003B00;
+            background-color: #050505;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        canvas {
+            border: 1px solid #003B00;
+            display: block;
+        }
+    </style>
+
+    <script>
+
+        //===================================
+        //SETTINGS
+        //================================
+        const smoothing = 0.7
+        const color = "#E2E8F0"
+        const blur = 50
+
+
+
+        const file = document.getElementById("file");
+        const audio = document.getElementById("audio");
+        const canvas = document.getElementById("canvas");
+        const ctx = canvas.getContext("2d");
+
+        file.onchange = () => {
+            if (!file.files.length) return; //check if file selected
+
+            audio.src = URL.createObjectURL(file.files[0]); //turn audio into cool usable data
+        };
+
+
+        let audioCtx;
+        let analyzer;
+        let data;
+
+        audio.onplay = () => { //when the song play button pressed
+
+            if (!audioCtx) {
+
+                audioCtx = new AudioContext();
+
+                const source = audioCtx.createMediaElementSource(audio); // audio source
+                analyzer = audioCtx.createAnalyser();
+                analyzer.smoothingTimeConstant = smoothing;
+                source.connect(analyzer); //conect analzyer to audio
+                analyzer.connect(audioCtx.destination); //send audio ot speakers
+
+                analyzer.fftSize = 128; //fourier transform
+
+                data = new Uint8Array(analyzer.frequencyBinCount); //aray of frequencies :D 
+
+                console.log(data);//writes the array to the console (just for debuging)
+            }
+
+            audioCtx.resume();
+        };
+
+        //some bs varibles for color and blur and allat
+        ctx.fillStyle = color;
+        ctx.shadowBlur = blur;
+        ctx.shadowColor = ctx.fillStyle;
+
+        function draw() { //function for drawing the lines
+            requestAnimationFrame(draw);
+
+            if (!analyzer) return;
+
+            analyzer.getByteFrequencyData(data);
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);//clear
+
+            const barWidth = canvas.width / data.length; //define width
+
+
+            for (let i = 0; i < data.length; i++) { //loop through all frequencies and mirror it twice so it looks cooler
+                const height = data[i];
+
+                ctx.fillRect(
+                    (canvas.width / 2) - (i * barWidth),
+                    (canvas.height / 2) - (height / 2),
+                    barWidth - 1,
+                    height
+                ); //left one
+                ctx.fillRect(
+                    (i * barWidth) + (canvas.width / 2),
+                    (canvas.height / 2) - (height / 2),
+                    barWidth - 1,
+                    height
+                ); //right one : D
+            }
+
+        }
+
+
+        draw();
+    </script>
+</body>
+
+</html>
